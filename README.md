@@ -1,6 +1,20 @@
 # Operational Efficiency & Analytics Dashboard
 IT support ticket operations. **All data is synthetic**, and a Database-team queue delay is deliberately planted for the analysis to find.
 
+This project analyses IT support ticket operations to show where time is lost and service targets are missed.
+
+A Python pipeline generates ticket data, removes duplicate and invalid records, and validates timestamps.
+PostgreSQL views calculate triage, queue, work and resolution times, plus SLA breaches.
+DAX measures and a build guide support a Power BI report covering SLA compliance, bottlenecks and ticket-level detail.
+
+## Key finding: 
+the Database team averages 24.9 queue hours against about 8 for other teams, with a 27.3% SLA breach rate.
+
+Note: all data is synthetic, and the Database team delay was deliberately built in to demonstrate the analysis.
+
+## Tools: 
+Python, pandas, PostgreSQL, SQL, Power BI, DAX
+
 ## Run
     pip install pandas numpy
     python pipeline.py
