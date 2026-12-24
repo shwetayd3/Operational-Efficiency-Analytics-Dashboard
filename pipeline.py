@@ -22,3 +22,24 @@ def generate():
     bad = rng.choice(N, 40, False)
     df.loc[bad, "resolved_at"] = df.loc[bad, "created_at"] - pd.Timedelta(hours=1)
     return pd.concat([df, df.sample(100, random_state=1)], ignore_index=True)
+
+def clean(df):
+    log = {"raw_rows": len(df)}
+    df = df.drop_duplicates("ticket_id"); log["duplicates_removed"] = log["raw_rows"] - len(df)
+    df = df.assign(team=df.team.str.strip().str.title())
+    log["missing_priority_removed"] = int(df.priority.isna().sum()); df = df.dropna(subset=["priority"])
+    ok = (df.created_at <= df.assigned_at) & (df.assigned_at <= df.started_at) & (df.started_at <= df.resolved_at)
+    log["bad_timestamps_removed"] = int((~ok).sum()); df = df[ok]
+    log["clean_rows"] = len(df)
+    return df, log
+
+if __name__ == "__main__":
+    raw = generate(); raw.to_csv("data/tickets_raw.csv", index=False)
+    df, log = clean(raw); df.to_csv("data/tickets_clean.csv", index=False)
+    print(log)
+    hrs = lambda a, b: (df[b]-df[a]).dt.total_seconds()/3600
+    df = df.assign(queue=hrs("assigned_at","started_at"), res=hrs("created_at","resolved_at"))
+    df["met"] = df.res <= df.priority.map(SLA)
+    print(df.groupby("team")[["queue","res","met"]].mean().round(2))
+    print("overall SLA", round(df.met.mean(),3), "reopen", round(df.reopened.mean(),3))
+    
